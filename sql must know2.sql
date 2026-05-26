@@ -687,34 +687,602 @@ select vend_name, prod_name, prod_price
 from Vendors
 inner join Products on Vendors.vend_id = Products.vend_id;
 
-
-
--- 
+-- 12.2.3联结多个表
+-- 显示订单20007中的物品，物品信息包括物品名，生产商名，物品价格，物品数量
+select prod_name, vend_name, prod_price, quantity
+from OrderItems, Products, Vendors
+where 
+		Products.vend_id = Vendors.vend_id
+	and	OrderItems.prod_id = Products.prod_id
+    and order_num = 20007;
+    
+-- 11课的返回产品RGAN01的等值联结的语法
 select cust_name, cust_contact
 from Customers, Orders, OrderItems
 where Customers.cust_id = Orders.cust_id
 	 and OrderItems.order_num = Orders.order_num
      and OrderItems.prod_id = 'RGAN01';
 
+-- 12.4挑战题
+-- 1.
+select cust_name, order_num
+from Customers, Orders
+where Orders.cust_id = Customers.cust_id
+order by cust_name, order_num;
+
+select cust_name, order_num
+from Customers
+inner join Orders 
+on Orders.cust_id = Customers.cust_id
+order by cust_name, order_num;
+
+-- 2.
+select cust_name, Orders.order_num, sum(item_price * quantity) as OrderTotal
+from Customers, Orders, OrderItems
+where 
+		Orders.cust_id = Customers.cust_id
+	and Orders.order_num = OrderItems.order_num
+group by cust_name, Orders.order_num;
+
+-- 3.
+select cust_id, order_date
+from OrderItems, Orders
+where 
+		OrderItems.order_num = Orders.order_num
+	and	prod_id = 'BR01'
+order by order_date;
+
+select cust_id, order_date
+from OrderItems
+inner join Orders
+on 		OrderItems.order_num = Orders.order_num
+	and	prod_id = 'BR01'
+order by order_date;
+
+-- 4.
+describe Orders;
+describe OrderItems;
+select cust_email
+from OrderItems, Orders, Customers
+where 
+		OrderItems.order_num = Orders.order_num
+    and Orders.cust_id = Customers.cust_id   
+    and prod_id = 'BR01';
+
+select cust_email
+from OrderItems 
+inner join Orders
+on OrderItems.order_num = Orders.order_num 
+inner join  Customers	
+on 	Orders.cust_id = Customers.cust_id
+where prod_id = 'BR01';
+-- inner join指定联结方式，on指定联结条件, 依然要用where来过滤。
+
+-- 5.
+select cust_name, sum(item_price * quantity) as total_price
+from OrderItems
+inner join Orders
+on OrderItems.order_num = Orders.order_num
+inner join Customers
+on Orders.cust_id = Customers.cust_id
+group by cust_name
+having sum(item_price * quantity >= 1000)
+order by cust_name;
+
+select cust_name, sum(item_price * quantity)
+from OrderItems, Orders, Customers
+where
+			OrderItems.order_num = Orders.order_num
+		and Orders.cust_id = Customers.cust_id
+group by cust_name
+having sum(item_price * quantity >= 1000)
+order by cust_name;
+
+-- 13.1使用表别名
+-- rtrim()函数去掉字符串右边的空格。ltrim()去掉字符串左边的空格。
+-- 下面是给列起别名的例子
+select rtrim(vend_name) + '(' + rtrim(vend_country) + ')' as vend_title
+from Vendors
+order by vend_name;
+
+-- 表别名例子
+select cust_name, cust_contact
+from Customers as C, Orders as O, OrderItems as OI
+where 	C.cust_id = O.cust_id
+	and O.order_num = OI.order_num
+    and OI.prod_id = 'RGAN01';
+
+-- 13.2.1自联结
+select c1.cust_id, c1.cust_name, c1.cust_contact
+from Customers as c1, Customers as c2
+where 
+	    c1.cust_name = c2.cust_name
+    and c2.cust_contact = 'Jim Jones';
+
+-- 13.2.2自然联结
+select C.*, O.order_num, O.order_date, OI.prod_id, OI.quantity, OI.item_price
+from Customers as C, Orders as O, OrderItems as OI
+where 
+		O.cust_id = C.cust_id
+    and OI.order_num = O.order_num
+	and prod_id = 'RGAN01';
+
+-- 13.2.3外联结
+-- 检索包括没有订单(Orders表)顾客在内的所有顾客(Customers表)
+select C.cust_id, O.order_num
+from Customers as C
+left outer join Orders as O
+on C.cust_id = O.cust_id;
+
+-- 13.3使用带聚集函数的联结
+-- 检索所有顾客及每个顾客所下的订单数
+select C.cust_id, count(O.order_num)
+from Customers as C
+inner join Orders as O
+on C.cust_id = O.cust_id
+group by C.cust_id;
+
+-- 左外联结，检索出订单为0的顾客
+select C.cust_id, count(O.order_num)
+from Customers as C
+left outer join Orders as O
+on C.cust_id = O.cust_id
+group by C.cust_id;
+
+-- 13.6挑战题
+-- 1.
+select C.cust_name, O.order_num
+from Customers as C
+inner join Orders as O
+on C.cust_id = O.cust_id
+order by C.cust_name;
 
 
+-- 2.
+select C.cust_name, O.order_num
+from Customers as C
+left outer join Orders as O
+on C.cust_id = O.cust_id
+order by C.cust_name;
 
+-- 3.
+select P.prod_name, OI.order_num
+from Products as P
+left outer join OrderItems as OI
+on P.prod_id = OI.prod_id
+order by P.prod_name;
 
+-- 4.
+select P.prod_name, count(OI.order_num)
+from Products as P
+left outer join OrderItems as OI
+on OI.prod_id = P.prod_id
+group by P.prod_name 
+order by P.prod_name;
 
+-- 5.
+describe Products;
+describe Vendors;
+-- select V.vend_id, count(P.vend_id)
+select V.vend_id, count(P.prod_id)
+from Vendors as V
+left outer join Products as P
+on V.vend_id = P.vend_id
+group by V.vend_id
+order by V.vend_id;
 
+-- 14.2.1使用union
+-- 假如需要Illinois、Indiana和Michigan等美国几个州的所有顾
+-- 客的报表，还想包括不管位于哪个州的所有的FUn4All。
+-- 单条语句
+select cust_name, cust_contact, cust_email
+from Customers
+where cust_state in ('IL','IN','MI');
 
+select cust_name, cust_contact, cust_email
+from Customers
+where cust_name = 'Fun4All';
 
+-- union组合
+select cust_name, cust_contact, cust_email
+from Customers
+where cust_state in ('IL','IN','MI')
+union
+select cust_name, cust_contact, cust_email
+from Customers
+where cust_name = 'Fun4All';
 
+-- 14.2.3包含或取消重复行
+-- 返回所有行（重复行）
+SELECT cust_name, cust_contact, cust_email
+FROM Customers
+WHERE cust_state IN ('IL','IN','MI')
+UNION ALL
+SELECT cust_name, cust_contact, cust_email
+FROM Customers
+WHERE cust_name = 'Fun4All';
 
+-- 14.2.4 对组合查询结果排序
+SELECT cust_name, cust_contact, cust_email
+FROM Customers
+WHERE cust_state IN ('IL','IN','MI')
+UNION
+SELECT cust_name, cust_contact, cust_email
+FROM Customers
+WHERE cust_name = 'Fun4All'
+ORDER BY cust_name, cust_contact;
 
+-- 14.4挑战题
+-- 1.
+select prod_id, quantity
+from OrderItems
+where prod_id like 'BNBG%'
+union
+select prod_id, quantity
+from OrderItems
+where quantity = 100
+order by prod_id;
 
+-- 2.
+select OI1.prod_id, OI1.quantity
+from OrderItems as OI1, OrderItems as OI2
+where   OI1.prod_id like 'BNBG%'
+	and OI2.quantity >= 100
+order by OI1.prod_id;
 
+select prod_id, quantity
+from OrderItems
+where prod_id like 'BNBG%' or quantity = 100
+order by prod_id;
 
+-- 3.
+describe Orders; describe Products; describe OrderItems; describe Customers;
+select prod_name, cust_name
+from Products,  Customers, OrderItems, Orders
+where   OrderItems.order_num = Orders.order_num
+	and Orders.cust_id = Customers.cust_id
+    and Products.prod_id = OrderItems.prod_id
+order by prod_name;
 
+select prod_name
+from Products
+union
+select cust_name
+from Customers
+order by prod_name;
 
+select prod_name
+from Products
+order by prod_name;
 
+select cust_name
+from Customers
+order by cust_name;
 
+-- 15.1.1插入完整的行
+describe Customers;
+-- 这是不安全的插入行方式，应当给出列名
+insert into Customers
+values (10000006,
+		'toy land',
+        '123 Any Street',
+        'New York',
+        'NY',
+        '11111',
+        'USA',
+        null,
+        null);
 
+-- 安全的插入行方式，给定列名
+insert into Customers( cust_id,
+					   cust_name,
+					   cust_address,
+                       cust_city,
+                       cust_state,
+                       cust_zip,
+                       cust_country,
+                       cust_contact,
+                       cust_email)
+values(10000006,
+		'toy land',
+        '123 Any Street',
+        'New York',
+        'NY',
+        '11111',
+        'USA',
+        null,
+        null);
 
-	
+-- 给出列名，不按表中列名顺序插入值
+INSERT INTO Customers(  cust_id,
+						cust_contact,
+						cust_emai1,
+						cust_name,
+						cust_address,
+						cust_city,
+						cust_state,
+						cust_zip)
+VALUES( 1000000006,
+		NULL,
+		NULL,
+		'Toy Land1',
+		'123 Any Street',
+		'New York',
+        'NY',
+		'lllll1');
 
+-- 15.1.2 插入部分行
+-- cust_contact, cust_email没有在insert中给出
+INSERT INTO Customers(  cust_id,
+						cust_name,
+						cust_address,
+						cust_city,
+                        cust_state,
+						cust_zip,
+						cust_country)
+VALUES( 1000000006,
+		'Toy Land1',
+		'123 Any Street',
+		'New York',
+		'NY',
+		'lllll1',
+		'USA');
+
+-- 15.1.3插入检索的数据
+-- 把另一表中的顾客列合并到Customers表
+INSERT INTO Customers(	cust_id,
+						cust_contact,
+						cust_email,
+						cust_name,
+						cust_address,
+						cust_city,
+						cust_state,
+						cust_zip,
+						cust_country)
+SELECT  cust_id,
+		cust_contact,
+		cust_email,
+        cust_name,
+		cust_.address
+		cust_city,
+		cust_.state,
+		cust_.zip,
+		cust_.country
+from	CustNew;
+
+-- 15.2 从一个表复制到另一个表
+create table Custcpy as select * from Customers;
+describe Custcpy;
+select * from Custcpy;
+
+-- 15.4 挑战题
+-- 1.
+describe Customers;
+select * from Customers;
+insert into Customers (cust_id,
+						cust_name,
+                        cust_address,
+                        cust_city,
+                        cust_state,
+                        cust_zip,
+                        cust_country,
+                        cust_contact,
+                        cust_email
+                        )
+values('10007',
+		'zsy',
+        'new banboo 17',
+        'LinAn',
+        'HZ',
+        '66666',
+        'CN',
+        'small_rain',
+        NULL
+		);
+
+-- 2.
+create table Ordescpy as select * from Orders; 
+create table OIcpy as select * from OrderItems;
+show tables;
+
+-- 16.1更新数据
+update Customers
+set cust_email = 'kim@thetoystore.com'
+where cust_id = 1000000005;
+
+-- 更新多个列
+update Customers
+set cust_contact = 'Sam Roberts',
+	cust_email = 'sam@toyland.com'
+where cust_id = 1000000006;
+
+-- 要删除某个列的值，可设置它为NULL
+update Customers
+set cust_email = null
+where cust_id = 1000000005;
+
+-- 16.2删除数据
+-- 删除一行
+delete from Customers
+where cust_id = 1000000006;
+
+-- 16.5挑战题
+-- 1.
+update Vendors, Customers
+set vend_state = upper(vend_state), 
+	cust_state = upper(cust_state);
+select vend_state
+from Vendors;
+select cust_state
+from Customers;
+
+-- 2.
+delete from Customers
+where cust_name = 'small_rain';
+
+-- 17.1.1表创建基础
+-- 创建产品表
+create table Products1
+(
+	prod_id		char(10)	not null,
+    vend_id		char(10)	not null,
+    prod_name	char(10)	not null,
+    prod_price	char(10)	not null,
+    prod_desc	char(10)	null
+);
+
+-- 17.1.2 使用null值
+-- 不指定not null默认是null
+create table Vendors
+(
+	vend_id			char(10)	not null,
+    vend_name		char(50)	not null,
+    vend_address	char(50)	,
+    vend_city		char(50)	,
+    vend_state		char(5)		,
+    vend_zip		char(10)	,
+    vend_country	char(50)	
+);
+
+-- 17.1.3指定默认值
+create table OrderItmes1 
+(
+	order_num 		integer		not null,
+    order_itme 		integer		not null,
+    prod_id 		char(10)	not null,
+    quantity 		integer		not null 	default 1,
+	item_price      decimal(8, 2)
+);
+describe OrderItmes1;
+
+-- 17.2
+-- 给Vendors表增加一个名为vend_phone的列
+alter table Vendors
+add vend_phone char(20);
+
+-- 删除vend_phone列
+alter table Vendors
+drop vend_phone;
+
+-- 17.3删除表
+-- 删除15课创建的custcpy表
+drop table Custcpy;
+
+-- 17.6挑战题
+-- 1.
+alter table Vendors
+add vend_web char(100);
+describe Vendors;
+
+-- 2.
+-- 略
+
+-- 18.2创建视图
+-- 创建名为ProductCustomers视图，联结3个表返回已订购任意产品的所有顾客列表
+create view ProductCustomers as
+select cust_name, cust_contact, prod_id
+from Customers, OrderItems, Orders
+where OrderItems.order_num = Orders.order_num
+and Customers.cust_id = Orders.cust_id;
+
+-- 执行下述查询，将列出订购任意产品的顾客
+select * 
+from ProductCustomers;
+
+-- 检索订购了产品RGAN01的顾客，可直接从视图ProductCustoemrs中查询
+select cust_name, cust_contact
+from ProductCustomers
+where prod_id = 'RGAN01';
+
+-- 18.2.2 视图重新格式化检索出的数据
+-- 两种语法好像都不太支持，检索无结果
+create view VendorLocations as
+select rtrim(vend_name) + '(' + rtrim(vend_country) + ')' as vend_title
+from Vendors
+order by vend_name;
+
+select * from VendorLocations;
+
+select rtrim(vend_name) || '(' || rtrim(vend_country) || ')' as vend_title
+from Vendors
+order by vend_name;
+
+select * from Vendors;
+
+-- 18.4挑战题
+-- 1.
+create view CustomerswithOrders as
+select Customers.*
+from Customers, Orders
+where Customers.cust_id = Orders.cust_id;
+
+create view CustomerswithOrders as
+select Customers.*
+from Customers
+join Orders
+on Customers.cust_id = Orders.cust_id;
+
+select * 
+from CustomerswithOrders;
+
+-- 21.2.1创建游标
+-- declare CustCursor CURSOR
+-- for 
+-- select * from Customers
+-- where cust_email is null;
+
+-- 22.1.1
+-- 创建表时定义主键
+CREATE TABLE Vendors1
+(
+	vend_id CHAR(10) NOT NULL PRIMARY key, 
+	vend_name CHAR(50) NOT NULL,
+	vend_address CHAR(50) NULL,
+	vend_city CHAR(50) NULL,
+	vend_state CHAR(5) NULL,
+	vend_zip CHAR(10) NULL,
+	vencLcountry CHAR(50) NULL
+);
+-- 为列添加主键
+alter table Vendors1
+add constraint primary key (vend_id);
+
+-- 22.1.2
+-- 建表时定义外键
+create table Orders1
+(
+	order_num integer not null primary key,
+    order_date datetime not null,
+    cust_id char(10) not null references Customers(cust_id)
+);
+describe Orders1;
+-- 单独为一列增加外键
+alter table Orders1
+add constraint
+foreign key (cust_id) references Customers(cust_id);
+
+-- 22.1.4 检查约束
+-- 对OrderItems1的quantity加检查约束，保证物品数量大于0
+create table OrderItems1
+(
+	order_num 	integer 		not null,
+    order_item 	integer 		not null,
+    quantity 	integer 		not null check(quantity > 0),
+	item_price 	decimal(3,2) 	not null,
+    prod_id 	char(10)		not null 
+);
+
+-- 假设有gender列只能包含M或F, 给gender添加检查约束
+-- add constraint check (gender like '[MF]');
+
+-- 22.3
+-- 创建一个触发器，它对所有insert和update操作，将Customers表中的cust_state列转换为大写。
+create trigger customer_state
+after insert  
+on  Customers
+for each row
+update Customers 
+set cust_state = Upper(cust_state)
+where Customers.cust_id = inserted.cust_id;
+
+-- 
